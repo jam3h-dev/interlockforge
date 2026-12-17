@@ -13,11 +13,11 @@ Use this skill in external MCP-capable engineering and operations clients (**Cla
 InterlockForge exposes a native zero-egress Atlassian Forge MCP server (`interlockforge-mcp-server` / **InterlockForge MCP**) at:
 
 ```text
-https://mcp.atlassian.com/forge/<appId>
+https://mcp.atlassian.com/forge/44403958-f83b-445d-a781-adcee00d748a
 ```
 
-Replace `<appId>` with the 36-character UUID portion of `app.id` (the UUID after `ari:cloud:ecosystem::app/`, never the full ARI prefix) from `.forge-apps.json`:
-- Judge Sharing App ID placeholder: `00000000-0000-4000-8000-000000000001` (updated automatically in `.forge-apps.json`, `SKILL.md`, and `README.md` when registered via `pnpm run forge:bootstrap-live`).
+Replace `44403958-f83b-445d-a781-adcee00d748a` with the 36-character UUID portion of `app.id` (the UUID after `ari:cloud:ecosystem::app/`, never the full ARI prefix) from `.forge-apps.json`:
+- Judge Sharing App ID placeholder: `44403958-f83b-445d-a781-adcee00d748a` (updated automatically in `.forge-apps.json`, `SKILL.md`, and `README.md` when registered via `pnpm run forge:bootstrap-live`).
 
 ### Client Configuration Examples
 
@@ -28,7 +28,7 @@ Replace `<appId>` with the 36-character UUID portion of `app.id` (the UUID after
   "mcpServers": {
     "interlockforge": {
       "type": "http",
-      "url": "https://mcp.atlassian.com/forge/<appId>"
+      "url": "https://mcp.atlassian.com/forge/44403958-f83b-445d-a781-adcee00d748a"
     }
   }
 }
@@ -38,7 +38,7 @@ Replace `<appId>` with the 36-character UUID portion of `app.id` (the UUID after
 
 ```toml
 [mcp_servers.interlockforge]
-url = "https://mcp.atlassian.com/forge/<appId>"
+url = "https://mcp.atlassian.com/forge/44403958-f83b-445d-a781-adcee00d748a"
 ```
 
 Ensure a Jira site administrator has enabled **InterlockForge MCP** under **`admin.atlassian.com -> Apps -> Sites -> <site> -> Connected apps -> InterlockForge -> Details -> TOOLS -> Enable tools`**.

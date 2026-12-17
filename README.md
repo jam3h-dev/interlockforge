@@ -17,7 +17,7 @@ Judges can verify the entire deterministic physics engine, 200-run `fast-check` 
 <td>
 
 ```bash
-git clone <REPO_URL> interlockforge
+git clone https://github.com/jam3h-dev/interlockforge.git interlockforge
 cd interlockforge
 pnpm install --allow-build=esbuild
 pnpm --dir static/control-room install \
@@ -32,7 +32,7 @@ pnpm run build:ui
 <td>
 
 ```powershell
-git clone <REPO_URL> interlockforge
+git clone https://github.com/jam3h-dev/interlockforge.git interlockforge
 Set-Location interlockforge
 pnpm install --allow-build=esbuild
 pnpm --dir static/control-room install `
@@ -84,10 +84,10 @@ Click **Ask Rovo Safety Advisor** on any tripped card (via `rovo.open()`), or op
 - `@Interlock Safety Advisor Create a metrology calibration remediation task for held work order WO-104`
 
 ### D. 3-Click External MCP Setup (`rovo:mcp` for Claude Code, Codex & Antigravity)
-InterlockForge natively exposes its 4 deterministic safety tools over Atlassian's hosted Forge MCP endpoint (`https://mcp.atlassian.com/forge/<appId>`):
+InterlockForge natively exposes its 4 deterministic safety tools over Atlassian's hosted Forge MCP endpoint (`https://mcp.atlassian.com/forge/44403958-f83b-445d-a781-adcee00d748a`):
 1. Navigate to the exact Atlassian Administration toggle path: **`admin.atlassian.com -> Apps -> Sites -> <site> -> Connected apps -> InterlockForge -> Details -> TOOLS -> Enable tools`**.
 2. **Nov-2026 Multi-Product Ordering Note:** Enable MCP tools on **Jira** **BEFORE** connecting optional **Confluence** on the same site, or deploy/install the single-product Jira-only `marketplace` target (`pnpm run select:marketplace`) for uninterrupted external MCP exposure.
-3. Point Claude Code, Codex, or Antigravity at `https://mcp.atlassian.com/forge/<appId>` using the root [`SKILL.md`](./SKILL.md) instructions and authenticate via Atlassian OAuth 2.1.
+3. Point Claude Code, Codex, or Antigravity at `https://mcp.atlassian.com/forge/44403958-f83b-445d-a781-adcee00d748a` using the root [`SKILL.md`](./SKILL.md) instructions and authenticate via Atlassian OAuth 2.1.
 
 ---
 
