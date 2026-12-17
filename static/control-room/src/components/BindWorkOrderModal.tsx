@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import type { SopEnvelope } from '../../../../src/sql/rowMappers';
+import type { SopEnvelope, WorkOrderInterlock } from '../../../../src/sql/rowMappers';
+
+const DEFAULT_WORK_ORDER_SUMMARY = 'Feeder relay tap inspection & secondary injection test';
 
 export interface BindWorkOrderInputPayload {
   issueKey: string;
@@ -14,6 +16,7 @@ export interface BindWorkOrderModalProps {
   isOpen: boolean;
   initialIssueKey?: string;
   envelope: SopEnvelope;
+  existingWorkOrder?: WorkOrderInterlock | null;
   onClose: () => void;
   onBindWorkOrder: (payload: BindWorkOrderInputPayload) => Promise<void>;
 }
@@ -22,6 +25,7 @@ export function BindWorkOrderModal({
   isOpen,
   initialIssueKey,
   envelope,
+  existingWorkOrder,
   onClose,
   onBindWorkOrder,
 }: BindWorkOrderModalProps): React.ReactElement | null {
@@ -35,7 +39,7 @@ export function BindWorkOrderModal({
   const [issueKey, setIssueKey] = useState(() =>
     initialIssueKey && initialIssueKey.trim().length > 0 ? initialIssueKey.trim() : 'OPS-404'
   );
-  const [summary, setSummary] = useState('Feeder relay tap inspection & secondary injection test');
+  const [summary, setSummary] = useState(DEFAULT_WORK_ORDER_SUMMARY);
   const [plannedCurrentA, setPlannedCurrentA] = useState(safeDefaultCurrentA);
   const [plannedVoltageKv, setPlannedVoltageKv] = useState(midpointKv);
   const [plannedTempC, setPlannedTempC] = useState(safeDefaultTempC);
@@ -53,6 +57,25 @@ export function BindWorkOrderModal({
     setErrorMessage(null);
     if (initialIssueKey && initialIssueKey.trim().length > 0) {
       setIssueKey(initialIssueKey.trim());
+    }
+    const normalizedInitialKey = (initialIssueKey ?? '').trim().toUpperCase();
+    if (
+      normalizedInitialKey.length > 0 &&
+      existingWorkOrder &&
+      existingWorkOrder.envelopeId === envelope.envelopeId &&
+      existingWorkOrder.issueKey.toUpperCase() === normalizedInitialKey
+    ) {
+      setSummary(existingWorkOrder.summary || DEFAULT_WORK_ORDER_SUMMARY);
+      setPlannedCurrentA(
+        String(Number((existingWorkOrder.plannedCurrentMa / 1000).toFixed(3)))
+      );
+      setPlannedVoltageKv((existingWorkOrder.plannedVoltageMv / 1_000_000).toFixed(2));
+      setPlannedTempC((existingWorkOrder.plannedTempCentiC / 100).toFixed(1));
+    } else {
+      setSummary(DEFAULT_WORK_ORDER_SUMMARY);
+      setPlannedCurrentA(safeDefaultCurrentA);
+      setPlannedVoltageKv(midpointKv);
+      setPlannedTempC(safeDefaultTempC);
     }
   }, [isOpen, initialIssueKey]);
 

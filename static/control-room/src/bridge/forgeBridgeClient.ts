@@ -90,13 +90,15 @@ export interface CreateCustomEnvelopeInput {
 
 export interface BindWorkOrderRpcInput {
   issueKey: string;
-  envelopeId: string;
-  summary: string;
+  envelopeId?: string;
+  summary?: string;
+  boundSopVersion?: number;
   plannedCurrentA?: number;
   plannedVoltageKv?: number;
   plannedTempC?: number;
   windowStartUtc?: number;
   windowEndUtc?: number;
+  holdsLotoLock?: boolean;
   isVirtual?: boolean;
   untrustedNotes?: string;
 }
@@ -860,6 +862,13 @@ export async function createCustomEnvelope(
 
   const t0 = FIXED_SCENARIO_BASE_UTC;
   const envelopeId = fitPk64('ENV-CUST-', input.siteCode || '01', 36);
+  const existingCustom =
+    localStore.bundles.CUSTOM?.envelope.envelopeId === envelopeId
+      ? localStore.bundles.CUSTOM
+      : null;
+  const nextSopVersion = existingCustom
+    ? existingCustom.envelope.sopVersion + 1
+    : 1;
   const requiredIsolations =
     deduplicatedIsolations.length > 0 ? deduplicatedIsolations : ['ASSET-CUST-CB1'];
   const customEnvelope: SopEnvelope = {
@@ -867,7 +876,7 @@ export async function createCustomEnvelope(
     siteCode: input.siteCode.trim().toUpperCase().slice(0, 48) || 'BAY-CUSTOM-09',
     title: input.title,
     industryPreset: 'CUSTOM',
-    sopVersion: 1,
+    sopVersion: nextSopVersion,
     maxCurrentMa,
     minVoltageMv,
     maxVoltageMv,
@@ -882,31 +891,82 @@ export async function createCustomEnvelope(
     updatedAtUtc: t0,
   };
 
-  const assets: EquipmentAsset[] = requiredIsolations.map((assetId, idx) => ({
-    assetId,
-    envelopeId,
-    assetName: `${customEnvelope.siteCode} Isolation Point ${idx + 1} (${assetId})`,
-    assetRole: idx === 0 ? 'BREAKER' : 'EARTH_SWITCH',
-    isIsolated: true,
-    lotoLockActive: false,
-    lotoHolderWo: null,
-    lotoStartUtc: 0,
-    lotoEndUtc: 0,
-    calibrationCertId: fitPk64('CAL-2026-', assetId, 64),
-    calibrationExpiresAtUtc: t0 + 30 * 86_400_000,
-    updatedAtUtc: t0,
-  }));
+  const priorAssetById = new Map(
+    (existingCustom
+      ? existingCustom.assets.filter((a) => a.envelopeId === envelopeId)
+      : []
+    ).map((a) => [a.assetId, a] as const)
+  );
+
+  const assets: EquipmentAsset[] = requiredIsolations.map((assetId, idx) => {
+    const prevAsset = priorAssetById.get(assetId);
+    return {
+      assetId,
+      envelopeId,
+      assetName: `${customEnvelope.siteCode} Isolation Point ${idx + 1} (${assetId})`,
+      assetRole: idx === 0 ? 'BREAKER' : 'EARTH_SWITCH',
+      isIsolated: prevAsset ? prevAsset.isIsolated : true,
+      lotoLockActive: prevAsset ? prevAsset.lotoLockActive : false,
+      lotoHolderWo: prevAsset ? prevAsset.lotoHolderWo : null,
+      lotoStartUtc: prevAsset ? prevAsset.lotoStartUtc : 0,
+      lotoEndUtc: prevAsset ? prevAsset.lotoEndUtc : 0,
+      calibrationCertId: prevAsset
+        ? prevAsset.calibrationCertId
+        : fitPk64('CAL-2026-', assetId, 64),
+      calibrationExpiresAtUtc: prevAsset
+        ? prevAsset.calibrationExpiresAtUtc
+        : t0 + 30 * 86_400_000,
+      updatedAtUtc: t0,
+    };
+  });
 
   const revision: SopRevision = {
-    revisionId: fitPk64('REV-', `${envelopeId}-V1`, 64),
+    revisionId: fitPk64('REV-', `${envelopeId}-V${nextSopVersion}`, 64),
     envelopeId,
-    sopVersion: 1,
+    sopVersion: nextSopVersion,
     maxCurrentMa,
-    changeReason: `Created custom operating envelope (${input.maxCurrentA.toFixed(1)} A max)`,
+    changeReason: existingCustom
+      ? `Updated custom operating envelope (${input.maxCurrentA.toFixed(1)} A max, SOP v${nextSopVersion})`
+      : `Created custom operating envelope (${input.maxCurrentA.toFixed(1)} A max)`,
     changedBy: 'control-room-operator',
     sourceMode: confluencePageId ? 'CONFLUENCE_PAGE_SYNCED' : 'NATIVE_FORGE_SQL_REGISTRY',
     createdAtUtc: t0,
   };
+
+  const existingBoundWorkOrders = existingCustom
+    ? existingCustom.workOrders.filter((w) => w.envelopeId === envelopeId)
+    : [];
+  const reEvaluatedWorkOrders: WorkOrderInterlock[] = existingBoundWorkOrders.map(
+    (wo) => {
+      const evalRes = evaluateWorkOrderInterlock({
+        workOrder: wo,
+        envelope: customEnvelope,
+        assets,
+        peerWorkOrders: existingBoundWorkOrders.filter(
+          (p) => p.issueKey !== wo.issueKey
+        ),
+        evaluationTimeUtc: wo.windowStartUtc,
+      });
+      const revokePtw =
+        evalRes.verdict !== 'CLEAR_TO_ENERGIZE' ||
+        evalRes.promptInjectionDetected;
+      const digest = computeSemanticEventDigest(
+        wo.issueKey,
+        'SOP_DRIFT_REEVAL',
+        wo.boundSopVersion,
+        evalRes.verdict
+      );
+      return {
+        ...wo,
+        verdict: evalRes.verdict,
+        reasons: evalRes.reasons,
+        permitCertId: revokePtw ? null : wo.permitCertId,
+        permitSha256: revokePtw ? null : wo.permitSha256,
+        lastEventDigest: digest,
+        updatedAtUtc: t0,
+      };
+    }
+  );
 
   const customBundle: PresetScenarioBundle = {
     presetId: 'CUSTOM',
@@ -920,10 +980,10 @@ export async function createCustomEnvelope(
     },
     baseTimeUtc: t0,
     envelope: customEnvelope,
-    revisions: [revision],
+    revisions: existingCustom ? [revision, ...existingCustom.revisions] : [revision],
     assets,
-    workOrders: [],
-    events: [],
+    workOrders: reEvaluatedWorkOrders,
+    events: existingCustom ? existingCustom.events : [],
   };
 
   localStore.activePreset = 'CUSTOM';
@@ -949,6 +1009,12 @@ export async function bindWorkOrder(
       summary: input.summary,
       isVirtual: input.isVirtual ?? isReservedSyntheticSeedKey(normalizedIssueKey),
     };
+    if (input.boundSopVersion !== undefined) {
+      payload.boundSopVersion = input.boundSopVersion;
+    }
+    if (input.holdsLotoLock !== undefined) {
+      payload.holdsLotoLock = input.holdsLotoLock;
+    }
     if (input.untrustedNotes !== undefined) {
       payload.untrustedNotes = input.untrustedNotes;
     }
@@ -971,8 +1037,19 @@ export async function bindWorkOrder(
     return normalizeRemoteDashboardState(res, localStore.activePreset);
   }
 
+  const cleanEnvId = typeof input.envelopeId === 'string' ? input.envelopeId.trim() : '';
+  const matchedEntry =
+    cleanEnvId.length > 0
+      ? (Object.entries(localStore.bundles).find(
+          ([, b]) => b?.envelope.envelopeId === cleanEnvId
+        ) as [IndustryPresetId, PresetScenarioBundle] | undefined)
+      : undefined;
+  const targetPresetKey: IndustryPresetId = matchedEntry
+    ? matchedEntry[0]
+    : localStore.activePreset;
   const activeBundle =
-    localStore.bundles[localStore.activePreset] ??
+    matchedEntry?.[1] ??
+    localStore.bundles[targetPresetKey] ??
     localStore.bundles.SUBSTATION_22KV;
   const envelope = activeBundle.envelope;
 
@@ -991,6 +1068,8 @@ export async function bindWorkOrder(
   );
   const existingWo =
     activeBundle.workOrders.find((w) => w.issueKey.toUpperCase() === normalizedIssueKey) ?? null;
+  const existingSameEnvWo =
+    existingWo && existingWo.envelopeId === envelope.envelopeId ? existingWo : null;
 
   let maxActiveLotoEndUtc = 0;
   for (const a of activeBundle.assets) {
@@ -1023,11 +1102,39 @@ export async function bindWorkOrder(
       ? maxActiveLotoEndUtc + envelope.cooldownMs + 1_800_000
       : anchorUtc + 3 * 3_600_000;
   const windowStartUtc =
-    input.windowStartUtc !== undefined ? input.windowStartUtc : defaultWindowStartUtc;
+    input.windowStartUtc !== undefined &&
+    Number.isFinite(input.windowStartUtc) &&
+    input.windowStartUtc > 0
+      ? input.windowStartUtc
+      : input.windowStartUtc === undefined &&
+          existingSameEnvWo &&
+          Number.isFinite(existingSameEnvWo.windowStartUtc) &&
+          existingSameEnvWo.windowStartUtc > 0
+        ? existingSameEnvWo.windowStartUtc
+        : defaultWindowStartUtc;
   const windowEndUtc =
-    input.windowEndUtc !== undefined ? input.windowEndUtc : windowStartUtc + 3_600_000;
+    input.windowEndUtc !== undefined &&
+    Number.isFinite(input.windowEndUtc) &&
+    input.windowEndUtc > windowStartUtc
+      ? input.windowEndUtc
+      : input.windowEndUtc === undefined &&
+          existingSameEnvWo &&
+          Number.isFinite(existingSameEnvWo.windowEndUtc) &&
+          existingSameEnvWo.windowEndUtc > windowStartUtc
+        ? existingSameEnvWo.windowEndUtc
+        : windowStartUtc + 3_600_000;
+  const boundSopVersion =
+    input.boundSopVersion !== undefined && Number.isFinite(input.boundSopVersion)
+      ? Math.round(input.boundSopVersion)
+      : input.boundSopVersion === undefined &&
+          existingSameEnvWo &&
+          Number.isFinite(existingSameEnvWo.boundSopVersion) &&
+          existingSameEnvWo.boundSopVersion > 0
+        ? Math.round(existingSameEnvWo.boundSopVersion)
+        : envelope.sopVersion;
 
   const workOrderId =
+    existingSameEnvWo?.workOrderId ??
     existingWo?.workOrderId ??
     fitPk64('WO-BIND-', `${envelope.envelopeId}-${normalizedIssueKey}`, 64);
 
@@ -1035,16 +1142,29 @@ export async function bindWorkOrder(
     workOrderId,
     issueKey: normalizedIssueKey,
     envelopeId: envelope.envelopeId,
-    summary: input.summary,
-    boundSopVersion: envelope.sopVersion,
+    summary: (
+      String(input.summary ?? '').trim() ||
+      existingSameEnvWo?.summary ||
+      `Bound switching work order ${normalizedIssueKey}`
+    ).slice(0, 512),
+    boundSopVersion,
     plannedCurrentMa,
     plannedVoltageMv,
     plannedTempCentiC,
     windowStartUtc,
     windowEndUtc,
-    holdsLotoLock: existingWo?.holdsLotoLock ?? false,
-    isVirtual: existingWo?.isVirtual ?? !isForgeIframe(),
-    untrustedNotes: input.untrustedNotes ?? existingWo?.untrustedNotes ?? '',
+    holdsLotoLock:
+      input.holdsLotoLock !== undefined
+        ? Boolean(input.holdsLotoLock)
+        : (existingSameEnvWo?.holdsLotoLock ?? false),
+    isVirtual:
+      input.isVirtual ?? existingSameEnvWo?.isVirtual ?? !isForgeIframe(),
+    untrustedNotes:
+      input.untrustedNotes === undefined ||
+      (String(input.untrustedNotes).trim().length === 0 &&
+        Boolean(existingSameEnvWo?.untrustedNotes?.trim()))
+        ? (existingSameEnvWo?.untrustedNotes ?? '')
+        : String(input.untrustedNotes),
   };
 
   const evaluation = evaluateWorkOrderInterlock({
@@ -1096,8 +1216,9 @@ export async function bindWorkOrder(
     ],
   };
 
-  localStore.bundles[localStore.activePreset] = updatedBundle;
-  return bundleToDashboardState(localStore.activePreset, updatedBundle);
+  localStore.activePreset = targetPresetKey;
+  localStore.bundles[targetPresetKey] = updatedBundle;
+  return bundleToDashboardState(targetPresetKey, updatedBundle);
 }
 
 export async function quickBindIssueToActiveEnvelope(
@@ -1366,6 +1487,8 @@ export async function issuePtwForClearWorkOrder(
 }> {
   return applyRemediationAndIssuePtw(issueKey, envelopeId);
 }
+
+export const issuePermitCertificate = applyRemediationAndIssuePtw;
 
 export async function createCalibrationRemediationTask(
   issueKey: string,

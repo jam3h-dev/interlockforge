@@ -373,7 +373,8 @@ export async function onJiraIssueUpdated(
       : Math.max(FIXED_SCENARIO_BASE_UTC, Date.now());
 
   const shouldEnforceRollback =
-    evaluation.verdict !== 'CLEAR_TO_ENERGIZE' &&
+    (evaluation.verdict !== 'CLEAR_TO_ENERGIZE' ||
+      evaluation.promptInjectionDetected) &&
     isActiveOrTerminalStatus(statusCategoryKey, statusName);
 
   if (!shouldEnforceRollback) {
@@ -384,11 +385,13 @@ export async function onJiraIssueUpdated(
       verdict: evaluation.verdict,
       reasons: evaluation.reasons,
       permitCertId:
-        evaluation.verdict === 'CLEAR_TO_ENERGIZE'
+        evaluation.verdict === 'CLEAR_TO_ENERGIZE' &&
+        !evaluation.promptInjectionDetected
           ? bundle.workOrder.permitCertId
           : null,
       permitSha256:
-        evaluation.verdict === 'CLEAR_TO_ENERGIZE'
+        evaluation.verdict === 'CLEAR_TO_ENERGIZE' &&
+        !evaluation.promptInjectionDetected
           ? bundle.workOrder.permitSha256
           : null,
       lastEventDigest: semanticDigest,
@@ -584,6 +587,8 @@ export async function onJiraIssueUpdated(
     envelopeId: bundle.envelope.envelopeId,
     envelopeTitle: bundle.envelope.title,
     evaluation,
+    promptInjectionDetected: evaluation.promptInjectionDetected,
+    promptInjectionAuditNote: evaluation.promptInjectionAuditNote,
     rollbackApplied,
     rollbackTargetStatus,
     rollbackNote: rollbackOutcome,

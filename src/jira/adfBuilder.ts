@@ -163,9 +163,6 @@ export function buildInterlockViolationAdf(
       evalSource?.envelopeId ??
       'DEFAULT-ENVELOPE'
   );
-  const verdict = sanitizeAdfText(
-    merged.verdict ?? evalSource?.verdict ?? 'INTERLOCK_TRIPPED'
-  );
   const boundVersion =
     merged.boundSopVersion ?? evalSource?.boundSopVersion ?? 1;
   const activeVersion =
@@ -180,11 +177,18 @@ export function buildInterlockViolationAdf(
     merged.promptInjectionAuditNote ??
     evalSource?.promptInjectionAuditNote ??
     null;
+  const rawVerdict = sanitizeAdfText(
+    merged.verdict ?? evalSource?.verdict ?? 'INTERLOCK_TRIPPED'
+  );
+  const displayVerdict =
+    promptInjectionDetected && rawVerdict === 'CLEAR_TO_ENERGIZE'
+      ? 'PROMPT_INJECTION_BLOCKED'
+      : rawVerdict;
 
   const headerParagraph = adfParagraph(
     adfText(`${AUTO_GUARD_MARKER} `, [{ type: 'strong' }]),
     adfText(`Deterministic Safety Gate tripped for ${issueKey} on ${envelopeLabel} — Verdict: `),
-    adfText(verdict, [{ type: 'code' }]),
+    adfText(displayVerdict, [{ type: 'code' }]),
     adfText(` (Bound SOP v${boundVersion} / Active SOP v${activeVersion}).`)
   );
 
@@ -234,7 +238,7 @@ export function buildInterlockViolationAdf(
             {
               type: 'tableRow',
               content: [
-                adfDataCell(verdict, true),
+                adfDataCell(displayVerdict, true),
                 adfDataCell('TRIP'),
                 adfDataCell(''),
                 adfDataCell(''),

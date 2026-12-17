@@ -705,6 +705,13 @@ export function App({ runtimeContext }: AppProps): React.ReactElement {
             isOpen={isBindModalOpen}
             initialIssueKey={resolvedHostKey}
             envelope={envelope}
+            existingWorkOrder={
+              resolvedHostKey
+                ? (workOrders.find(
+                    (w) => w.issueKey.toUpperCase() === resolvedHostKey.trim().toUpperCase()
+                  ) ?? null)
+                : null
+            }
             onClose={() => setIsBindModalOpen(false)}
             onBindWorkOrder={handleBindWorkOrder}
           />
@@ -1341,6 +1348,7 @@ export function App({ runtimeContext }: AppProps): React.ReactElement {
         <BindWorkOrderModal
           isOpen={isBindModalOpen}
           envelope={envelope}
+          existingWorkOrder={null}
           onClose={() => setIsBindModalOpen(false)}
           onBindWorkOrder={handleBindWorkOrder}
         />

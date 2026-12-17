@@ -1224,71 +1224,150 @@ export async function createCustomEnvelopeInSql(
       ? trimmedConfluencePageId
       : null;
 
-  const customEnvelope: SopEnvelope = {
-    envelopeId,
-    siteCode,
-    title,
-    industryPreset: 'CUSTOM',
-    sopVersion: 1,
-    maxCurrentMa,
-    minVoltageMv,
-    maxVoltageMv,
-    minTempCentiC,
-    maxTempCentiC,
-    tempToleranceFloorCentiC:
-      input.tempToleranceFloorCentiC !== undefined &&
-      Number.isFinite(input.tempToleranceFloorCentiC)
-        ? Math.round(input.tempToleranceFloorCentiC)
-        : 100,
-    sensorTolerancePct,
-    cooldownMs,
-    requiredIsolations,
-    ownerTeamAri: (
-      input.ownerTeamAri?.trim() ||
-      `ari:cloud:identity::team/custom-ot-${rawSlug.slice(0, 28).toLowerCase()}`
-    ).slice(0, 255),
-    confluencePageId: normalizedConfluencePageId,
-    updatedAtUtc: nowUtc,
-  };
-
-  const revision: SopRevision = {
-    revisionId: fitPrimaryKey64('REV-', `${envelopeId}-V1`, 64),
-    envelopeId,
-    sopVersion: 1,
-    maxCurrentMa,
-    changeReason: `Created custom operating envelope ${title}`,
-    changedBy: (input.changedBy?.trim() || 'custom-envelope-author').slice(
-      0,
-      128
-    ),
-    sourceMode: 'NATIVE_FORGE_SQL_REGISTRY',
-    createdAtUtc: nowUtc,
-  };
-
-  const assets: EquipmentAsset[] = requiredIsolations.map((assetId, idx) => ({
-    assetId,
-    envelopeId,
-    assetName: (idx === 0
-      ? `${siteCode} Primary Isolation Breaker ${assetId}`
-      : `${siteCode} Grounding Switch ${assetId}`
-    ).slice(0, 255),
-    assetRole: idx === 0 ? 'BREAKER' : 'EARTH_SWITCH',
-    isIsolated: true,
-    lotoLockActive: false,
-    lotoHolderWo: null,
-    lotoStartUtc: 0,
-    lotoEndUtc: 0,
-    calibrationCertId: fitPrimaryKey64('CAL-2026-', assetId, 64),
-    calibrationExpiresAtUtc: nowUtc + 30 * 86_400_000,
-    updatedAtUtc: nowUtc,
-  }));
-
   return withTenantSchemaRetry(
     context,
     async () => {
+      const priorState = await readDashboardStateInternal(client, {
+        envelopeId,
+      });
+      const existingEnv =
+        priorState.envelopes.find((e) => e.envelopeId === envelopeId) ?? null;
+      const nextSopVersion = existingEnv ? existingEnv.sopVersion + 1 : 1;
+
+      const customEnvelope: SopEnvelope = {
+        envelopeId,
+        siteCode,
+        title,
+        industryPreset: 'CUSTOM',
+        sopVersion: nextSopVersion,
+        maxCurrentMa,
+        minVoltageMv,
+        maxVoltageMv,
+        minTempCentiC,
+        maxTempCentiC,
+        tempToleranceFloorCentiC:
+          input.tempToleranceFloorCentiC !== undefined &&
+          Number.isFinite(input.tempToleranceFloorCentiC)
+            ? Math.round(input.tempToleranceFloorCentiC)
+            : 100,
+        sensorTolerancePct,
+        cooldownMs,
+        requiredIsolations,
+        ownerTeamAri: (
+          input.ownerTeamAri?.trim() ||
+          `ari:cloud:identity::team/custom-ot-${rawSlug.slice(0, 28).toLowerCase()}`
+        ).slice(0, 255),
+        confluencePageId: normalizedConfluencePageId,
+        updatedAtUtc: nowUtc,
+      };
+
+      const revision: SopRevision = {
+        revisionId: fitPrimaryKey64(
+          'REV-',
+          `${envelopeId}-V${nextSopVersion}`,
+          64
+        ),
+        envelopeId,
+        sopVersion: nextSopVersion,
+        maxCurrentMa,
+        changeReason: existingEnv
+          ? `Updated custom operating envelope ${title} (SOP v${nextSopVersion})`
+          : `Created custom operating envelope ${title}`,
+        changedBy: (input.changedBy?.trim() || 'custom-envelope-author').slice(
+          0,
+          128
+        ),
+        sourceMode: 'NATIVE_FORGE_SQL_REGISTRY',
+        createdAtUtc: nowUtc,
+      };
+
+      const priorAssetById = new Map(
+        (existingEnv !== null
+          ? priorState.assets.filter((a) => a.envelopeId === envelopeId)
+          : []
+        ).map((a) => [a.assetId, a] as const)
+      );
+
+      const assets: EquipmentAsset[] = requiredIsolations.map(
+        (assetId, idx) => {
+          const prevAsset = priorAssetById.get(assetId);
+          return {
+            assetId,
+            envelopeId,
+            assetName: (idx === 0
+              ? `${siteCode} Primary Isolation Breaker ${assetId}`
+              : `${siteCode} Grounding Switch ${assetId}`
+            ).slice(0, 255),
+            assetRole: idx === 0 ? 'BREAKER' : 'EARTH_SWITCH',
+            isIsolated: prevAsset ? prevAsset.isIsolated : true,
+            lotoLockActive: prevAsset ? prevAsset.lotoLockActive : false,
+            lotoHolderWo: prevAsset ? prevAsset.lotoHolderWo : null,
+            lotoStartUtc: prevAsset ? prevAsset.lotoStartUtc : 0,
+            lotoEndUtc: prevAsset ? prevAsset.lotoEndUtc : 0,
+            calibrationCertId: prevAsset
+              ? prevAsset.calibrationCertId
+              : fitPrimaryKey64('CAL-2026-', assetId, 64),
+            calibrationExpiresAtUtc: prevAsset
+              ? prevAsset.calibrationExpiresAtUtc
+              : nowUtc + 30 * 86_400_000,
+            updatedAtUtc: nowUtc,
+          };
+        }
+      );
+
       await upsertSopEnvelopeInternal(client, customEnvelope);
       await batchUpsertSopRevisionsInternal(client, [revision]);
       await batchUpsertEquipmentAssetsInternal(client, assets);
+
+      if (existingEnv !== null) {
+        const boundOnEnvelope = priorState.workOrders.filter(
+          (w) => w.envelopeId === envelopeId
+        );
+        if (boundOnEnvelope.length > 0) {
+          const updatedAssetRes = await client
+            .prepare<Record<string, unknown>>(
+              'SELECT * FROM equipment_assets WHERE envelope_id = ? ORDER BY asset_id ASC'
+            )
+            .bindParams(envelopeId)
+            .execute();
+          const updatedAssets = (updatedAssetRes.rows ?? []).map((r) =>
+            mapEquipmentAssetRow(r)
+          );
+          const reEvaluated: WorkOrderInterlock[] = boundOnEnvelope.map(
+            (wo) => {
+              const evalRes = evaluateWorkOrderInterlock({
+                workOrder: wo,
+                envelope: customEnvelope,
+                assets: updatedAssets,
+                peerWorkOrders: boundOnEnvelope.filter(
+                  (p) => p.issueKey !== wo.issueKey
+                ),
+                evaluationTimeUtc: wo.windowStartUtc,
+              });
+              const revokePtw =
+                evalRes.verdict !== 'CLEAR_TO_ENERGIZE' ||
+                evalRes.promptInjectionDetected;
+              const semanticDigest = computeSemanticEventDigest(
+                wo.issueKey,
+                'SOP_DRIFT_REEVAL',
+                wo.boundSopVersion,
+                evalRes.verdict
+              );
+              return {
+                ...wo,
+                verdict: evalRes.verdict,
+                reasons: evalRes.reasons,
+                permitCertId: revokePtw ? null : wo.permitCertId,
+                permitSha256: revokePtw ? null : wo.permitSha256,
+                lastEventDigest: semanticDigest,
+                updatedAtUtc: nowUtc,
+              };
+            }
+          );
+          await batchUpsertWorkOrdersInternal(client, reEvaluated);
+        }
+      }
+
       return readDashboardStateInternal(client, { envelopeId });
     },
     options?.migrationRunner
@@ -1338,6 +1417,10 @@ export async function bindWorkOrderInSql(
       const existingWo = state.workOrders.find(
         (w) => w.issueKey.toUpperCase() === issueKey
       );
+      const existingSameEnvWo =
+        existingWo && existingWo.envelopeId === envelope.envelopeId
+          ? existingWo
+          : undefined;
       const peerWorkOrders = state.workOrders.filter(
         (w) => w.issueKey.toUpperCase() !== issueKey
       );
@@ -1419,29 +1502,45 @@ export async function bindWorkOrderInSql(
         Number.isFinite(input.windowStartUtc) &&
         input.windowStartUtc > 0
           ? input.windowStartUtc
-          : defaultStart;
+          : input.windowStartUtc === undefined &&
+              existingSameEnvWo &&
+              Number.isFinite(existingSameEnvWo.windowStartUtc) &&
+              existingSameEnvWo.windowStartUtc > 0
+            ? existingSameEnvWo.windowStartUtc
+            : defaultStart;
       const windowEndUtc =
         input.windowEndUtc !== undefined &&
         Number.isFinite(input.windowEndUtc) &&
         input.windowEndUtc > windowStartUtc
           ? input.windowEndUtc
-          : windowStartUtc + 1 * 3_600_000;
+          : input.windowEndUtc === undefined &&
+              existingSameEnvWo &&
+              Number.isFinite(existingSameEnvWo.windowEndUtc) &&
+              existingSameEnvWo.windowEndUtc > windowStartUtc
+            ? existingSameEnvWo.windowEndUtc
+            : windowStartUtc + 1 * 3_600_000;
 
       const boundSopVersion =
         input.boundSopVersion !== undefined &&
         Number.isFinite(input.boundSopVersion)
           ? Math.round(input.boundSopVersion)
-          : envelope.sopVersion;
+          : input.boundSopVersion === undefined &&
+              existingSameEnvWo &&
+              Number.isFinite(existingSameEnvWo.boundSopVersion) &&
+              existingSameEnvWo.boundSopVersion > 0
+            ? Math.round(existingSameEnvWo.boundSopVersion)
+            : envelope.sopVersion;
 
       const candidate = {
         workOrderId:
+          existingSameEnvWo?.workOrderId ??
           existingWo?.workOrderId ??
           fitPrimaryKey64('WO-BIND-', `${envelope.envelopeId}-${issueKey}`, 64),
         issueKey,
         envelopeId: envelope.envelopeId,
         summary: (
           String(input.summary ?? '').trim() ||
-          existingWo?.summary ||
+          existingSameEnvWo?.summary ||
           `Bound switching work order ${issueKey}`
         ).slice(0, 512),
         boundSopVersion,
@@ -1453,18 +1552,18 @@ export async function bindWorkOrderInSql(
         holdsLotoLock:
           input.holdsLotoLock !== undefined
             ? Boolean(input.holdsLotoLock)
-            : Boolean(existingWo?.holdsLotoLock),
+            : Boolean(existingSameEnvWo?.holdsLotoLock),
         isVirtual:
           input.isVirtual ??
-          existingWo?.isVirtual ??
+          existingSameEnvWo?.isVirtual ??
           isReservedSyntheticSeedKey(issueKey),
         untrustedNotes:
           input.clearUntrustedNotes === true
             ? ''
             : input.untrustedNotes === undefined ||
                 (String(input.untrustedNotes).trim().length === 0 &&
-                  Boolean(existingWo?.untrustedNotes?.trim()))
-              ? existingWo?.untrustedNotes ?? ''
+                  Boolean(existingSameEnvWo?.untrustedNotes?.trim()))
+              ? existingSameEnvWo?.untrustedNotes ?? ''
               : String(input.untrustedNotes),
       };
 
