@@ -1,0 +1,1628 @@
+/* InterlockForge ISA-101 High-Performance HMI & Atlassian ADS Semantic Token System */
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url('../fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('../fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('../fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+}
+
+/*
+ * Native Jira Cloud Precedence Lock:
+ * Fallback --ds-* tokens apply ONLY when Jira has not injected [data-color-mode]
+ * via view.theme.enable(), OR when running in standalone preview.
+ */
+:root:not([data-color-mode]),
+html[data-standalone-preview="true"][data-color-mode="light"] {
+  color-scheme: light;
+
+  --ds-surface: #F0F3F7;
+  --ds-bg: #F0F3F7;
+  --ds-surface-raised: #FFFFFF;
+  --ds-surface-sunken: #E4E9F0;
+  --ds-border: #C7D1DE;
+  --ds-text: #172B4D;
+  --ds-text-subtle: #44546F;
+  --ds-text-inverse: #FFFFFF;
+
+  --ds-brand: #0C66E4;
+  --ds-background-brand-bold: #0C66E4;
+  --ds-background-danger-bold: #C9372C;
+  --ds-background-warning-bold: #974F0C;
+  --ds-background-success-bold: #1B7A52;
+}
+
+html[data-standalone-preview="true"][data-color-mode="dark"] {
+  color-scheme: dark;
+
+  --ds-surface: #14181C;
+  --ds-bg: #14181C;
+  --ds-surface-raised: #1C2126;
+  --ds-surface-sunken: #0F1215;
+  --ds-border: #2C343D;
+  --ds-text: #E2E8F0;
+  --ds-text-subtle: #9FADBC;
+  --ds-text-inverse: #FFFFFF;
+
+  --ds-brand: #0C66E4;
+  --ds-background-brand-bold: #0C66E4;
+  --ds-background-danger-bold: #C9372C;
+  --ds-background-warning-bold: #974F0C;
+  --ds-background-success-bold: #1B7A52;
+}
+
+/* App-scoped ISA-101 Structural Slate (90%) + High-Signal Alarm Companion Tokens (10%) */
+:root,
+[data-color-mode="light"] {
+  --ilock-surface-hover: #EAEFF5;
+  --ilock-border-strong: #8F9FB5;
+  --ilock-brand-bold: var(--ds-background-brand-bold, #0C66E4);
+  --ilock-brand-bold-hover: #0055CC;
+  --ilock-brand-subtle: #E9F2FF;
+  --ilock-brand-text: #0055CC;
+  --ilock-focus-ring: #0C66E4;
+
+  --ilock-danger-bold-hover: #AE2E24;
+  --ilock-danger-subtle: #FFECEB;
+  --ilock-text-danger: #8F1F18;
+  --ilock-border-danger: #E2483D;
+
+  --ilock-warning-subtle: #FFF7D6;
+  --ilock-text-warning: #7A3E00;
+  --ilock-border-warning: #CF9F02;
+
+  --ilock-success-subtle: #DCFFF1;
+  --ilock-text-success: #145C3E;
+  --ilock-border-success: #22A06B;
+
+  --ilock-bg-disabled: #DFE4EC;
+  --ilock-text-disabled: #475772;
+  --ilock-border-disabled: #B3BFCE;
+
+  --ilock-segment-shadow: 0 1px 2px rgba(9, 30, 66, 0.14);
+  --ilock-backdrop: rgba(9, 30, 66, 0.54);
+  --ilock-overlay-shadow: 0 12px 28px rgba(9, 30, 66, 0.24);
+
+  --scada-busbar-energized: #0C66E4;
+  --scada-line-normal: #293B56;
+  --scada-line-fault: #C9372C;
+  --scada-line-open: #5E6C84;
+  --scada-padlock-fill: #974F0C;
+  --scada-canvas-bg: #F6F8FB;
+  --scada-grid-stroke: #C2CDDC;
+  --scada-hazard-band: rgba(201, 55, 44, 0.10);
+
+  --background: var(--ds-surface);
+  --foreground: var(--ds-text);
+  --card: var(--ds-surface-raised);
+  --card-foreground: var(--ds-text);
+  --muted: var(--ds-surface-sunken);
+  --muted-foreground: var(--ds-text-subtle);
+  --border: var(--ds-border);
+  --primary: var(--ilock-brand-bold);
+  --primary-foreground: #FFFFFF;
+  --destructive: var(--ds-background-danger-bold);
+  --destructive-foreground: #FFFFFF;
+  --ring: var(--ilock-focus-ring);
+}
+
+[data-color-mode="dark"] {
+  --ilock-surface-hover: #252B31;
+  --ilock-border-strong: #454F59;
+  --ilock-brand-bold: #0C66E4;
+  --ilock-brand-bold-hover: #0055CC;
+  --ilock-brand-subtle: #10243E;
+  --ilock-brand-text: #85B8FF;
+  --ilock-focus-ring: #579DFF;
+
+  --ilock-danger-bold-hover: #AE2E24;
+  --ilock-danger-subtle: #391816;
+  --ilock-text-danger: #FFD5D2;
+  --ilock-border-danger: #F87168;
+
+  --ilock-warning-subtle: #33220B;
+  --ilock-text-warning: #FFE2BD;
+  --ilock-border-warning: #F5CD47;
+
+  --ilock-success-subtle: #112E22;
+  --ilock-text-success: #BAF3DB;
+  --ilock-border-success: #4BCE97;
+
+  --ilock-bg-disabled: #22272B;
+  --ilock-text-disabled: #9FADBC;
+  --ilock-border-disabled: #38414A;
+
+  --ilock-segment-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --ilock-backdrop: rgba(3, 6, 10, 0.74);
+  --ilock-overlay-shadow: 0 14px 32px rgba(0, 0, 0, 0.58);
+
+  --scada-busbar-energized: #388BFF;
+  --scada-line-normal: #B6C2CF;
+  --scada-line-fault: #FF9C8F;
+  --scada-line-open: #8C9BAB;
+  --scada-padlock-fill: #F5CD47;
+  --scada-canvas-bg: #12161A;
+  --scada-grid-stroke: #2A333D;
+  --scada-hazard-band: rgba(248, 113, 104, 0.13);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--ds-surface);
+  color: var(--ds-text);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--ilock-brand-bold);
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+code,
+pre,
+.tabular-telemetry {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: var(--ilock-brand-subtle);
+  color: var(--ds-text);
+}
+
+p {
+  margin: 0;
+  max-width: 58ch;
+  line-height: 1.5;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--ilock-focus-ring);
+  outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+  background-color: var(--ilock-bg-disabled);
+  color: var(--ilock-text-disabled);
+  border-color: var(--ilock-border-disabled);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── Project Page SCADA Control Room Shell ────────────────────────────────── */
+.scada-shell {
+  container-type: inline-size;
+  container-name: cockpit;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+/* Flush Architectural 2-Tier SCADA Command Bar */
+.scada-topbar,
+.command-bar {
+  width: 100%;
+  background-color: var(--ds-surface-raised);
+  border: none;
+  border-bottom: 1px solid var(--ds-border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 6px 18px 7px;
+}
+
+.command-bar-inner {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scada-main-wrap {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  padding-inline: 18px;
+}
+
+.scada-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.scada-brand-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scada-title {
+  margin: 0;
+  font-size: 1.5625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ds-text);
+}
+
+.scada-utility-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.scada-command-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ds-border);
+}
+
+/* Unified Segmented Control Container (Zero floating blue pill soup) */
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  background-color: var(--ds-surface-sunken);
+  padding: 3px;
+  border-radius: 7px;
+}
+
+.segmented-item {
+  appearance: none;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--ds-text-subtle);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 4px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.segmented-item:hover:not(:disabled) {
+  color: var(--ds-text);
+}
+
+.segmented-item[aria-selected="true"] {
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  font-weight: 600;
+  box-shadow: var(--ilock-segment-shadow);
+}
+
+.segmented-item[aria-selected="true"] .segment-icon {
+  color: var(--ilock-brand-text);
+}
+
+/* Standard Controls & Restrained ISA-101 Button Hierarchy */
+.btn {
+  appearance: none;
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--ilock-surface-hover);
+  border-color: var(--ilock-border-strong);
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--ds-text-subtle);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--ds-surface-sunken);
+  border-color: var(--ds-border);
+  color: var(--ds-text);
+}
+
+.btn-primary {
+  background-color: var(--ilock-brand-bold);
+  border-color: var(--ilock-brand-bold);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--ilock-brand-bold-hover);
+  border-color: var(--ilock-brand-bold-hover);
+  color: #FFFFFF;
+}
+
+.btn-brand-outline {
+  background-color: var(--ilock-brand-subtle);
+  border-color: var(--ilock-brand-bold);
+  color: var(--ilock-brand-text);
+  font-weight: 600;
+}
+
+.btn-brand-outline:hover:not(:disabled) {
+  background-color: var(--ilock-brand-bold);
+  border-color: var(--ilock-brand-bold);
+  color: #FFFFFF;
+}
+
+/* Tactile Fault-Injection / Remediation Subtle Outline Switch */
+.btn-fault-outline {
+  background-color: var(--ilock-danger-subtle);
+  border-color: var(--ilock-border-danger);
+  color: var(--ilock-text-danger);
+  font-weight: 600;
+}
+
+.btn-fault-outline:hover:not(:disabled) {
+  background-color: var(--ds-background-danger-bold);
+  border-color: var(--ds-background-danger-bold);
+  color: #FFFFFF;
+}
+
+.btn-danger {
+  background-color: var(--ds-background-danger-bold);
+  border-color: var(--ds-background-danger-bold);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--ilock-danger-bold-hover);
+  border-color: var(--ilock-danger-bold-hover);
+  color: #FFFFFF;
+}
+
+.btn-warning-outline {
+  background-color: var(--ilock-warning-subtle);
+  border-color: var(--ilock-border-warning);
+  color: var(--ilock-text-warning);
+  font-weight: 600;
+}
+
+.btn-warning-outline:hover:not(:disabled) {
+  background-color: var(--ds-background-warning-bold);
+  border-color: var(--ds-background-warning-bold);
+  color: #FFFFFF;
+}
+
+.btn-compact {
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.jira-link {
+  color: var(--ilock-brand-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.hero-cta-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Compact Tracked Monospace Verdict Lozenges & Human Engineering Chips */
+.verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.025em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.verdict-clear {
+  background-color: var(--ilock-success-subtle);
+  color: var(--ilock-text-success);
+  border-color: var(--ilock-border-success);
+}
+
+.verdict-tripped {
+  background-color: var(--ds-background-danger-bold);
+  color: #FFFFFF;
+  border-color: var(--ds-background-danger-bold);
+}
+
+.verdict-hold {
+  background-color: var(--ilock-warning-subtle);
+  color: var(--ilock-text-warning);
+  border-color: var(--ilock-border-warning);
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  background-color: var(--ds-surface-sunken);
+  color: var(--ds-text-subtle);
+  white-space: nowrap;
+}
+
+.virtual-tag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ds-text-subtle);
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Sleek Horizontal Architectural 4-KPI Telemetry Bar (Bottom <= 215px on 1440x900 & 1440x780) */
+.telemetry-strip,
+.kpi-strip {
+  background-color: var(--ds-surface-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 7px 16px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.25fr 0.88fr 0.97fr;
+  align-items: center;
+  gap: 0;
+}
+
+.telemetry-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-inline: 14px;
+  border-right: 1px solid var(--ds-border);
+}
+
+.telemetry-cell:first-child {
+  padding-inline-start: 0;
+}
+
+.telemetry-cell:last-child {
+  padding-inline-end: 0;
+  border-right: none;
+}
+
+.telemetry-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ds-text-subtle);
+}
+
+.kpi-matrix-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.telemetry-value {
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ds-text);
+  white-space: nowrap;
+}
+
+.telemetry-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ds-text-subtle);
+}
+
+/* Status Banner */
+.status-banner {
+  background-color: var(--ilock-brand-subtle);
+  border: 1px solid var(--ilock-brand-bold);
+  border-radius: 8px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--ds-text);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.status-banner-danger {
+  background-color: var(--ilock-danger-subtle);
+  border-color: var(--ilock-border-danger);
+  color: var(--ilock-text-danger);
+}
+
+/* Balanced Above-the-Fold 2-Column SCADA Control Room Grid */
+.scada-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.scada-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Top-Level SCADA Panel */
+.scada-panel {
+  background-color: var(--ds-surface-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.embedded-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.panel-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ds-text);
+}
+
+.subpanel-heading {
+  margin: 10px 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ds-text);
+}
+
+/* CAD Blueprint IEC 60617 Single-Line Schematic & Docked Equipment Status Strip */
+.schematic-viewport {
+  width: 100%;
+  background-color: var(--scada-canvas-bg);
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+.schematic-svg {
+  display: block;
+  width: 100%;
+  max-height: 174px;
+  height: auto;
+}
+
+.equipment-dock-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  background-color: var(--ds-surface-sunken);
+  padding: 3px;
+  border-radius: 6px;
+}
+
+.equipment-dock-btn {
+  appearance: none;
+  border: none;
+  background-color: transparent;
+  color: var(--ds-text);
+  padding: 4px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.equipment-dock-btn[aria-pressed="true"] {
+  background-color: var(--ds-surface-raised);
+  box-shadow: var(--ilock-segment-shadow);
+  font-weight: 600;
+}
+
+.schematic-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ds-text-subtle);
+}
+
+/* Synchronized UTC Grid & Hazard-Band LOTO Gantt Timeline */
+.gantt-axis-header {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 98px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ds-text-subtle);
+  padding-bottom: 2px;
+}
+
+.gantt-ticks-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gantt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gantt-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 98px;
+  align-items: center;
+  gap: 8px;
+  padding-block: 2px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.gantt-row:last-child {
+  border-bottom: none;
+}
+
+.gantt-row-label {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.gantt-track-svg {
+  display: block;
+  width: 100%;
+  height: 18px;
+}
+
+/* Single-Scan Industrial Dispatch List (Active Work Orders & PTW Queue) */
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 344px;
+  overflow-y: auto;
+}
+
+.dispatch-row {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ds-border);
+  align-items: stretch;
+  cursor: pointer;
+}
+
+.dispatch-row:last-child {
+  border-bottom: none;
+}
+
+.severity-rail-svg {
+  display: block;
+  width: 3px;
+  height: 100%;
+}
+
+.dispatch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.queue-top-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.queue-id-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.queue-issue-key {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ds-text);
+  line-height: 1.3;
+}
+
+.queue-diagnostic-line {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ds-text-subtle);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.queue-top-line > .wo-actions {
+  flex-shrink: 0;
+}
+
+/* Unified Single-Track Overlay Gauge Sliders & Tabular Headroom Strip */
+.simulator-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gauge-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.slider-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.gauge-band-svg {
+  display: block;
+  width: 100%;
+  height: 12px;
+}
+
+.unified-gauge-track {
+  position: relative;
+  height: 22px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.unified-gauge-track .gauge-band-svg {
+  position: absolute;
+  inset: 4px 0;
+  width: 100%;
+  height: 14px;
+  pointer-events: none;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.range-slider-overlay {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  cursor: ew-resize;
+}
+
+.range-slider-overlay::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 14px;
+  background: transparent;
+  border: none;
+}
+
+.range-slider-overlay::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -1px;
+  border-radius: 999px;
+  background-color: var(--ds-surface-raised);
+  border: 2.5px solid var(--ilock-brand-bold);
+  box-shadow: 0 0 0 2px var(--ds-surface), 0 1px 3px rgba(9, 30, 66, 0.28);
+  cursor: ew-resize;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), border-color 120ms ease;
+}
+
+.range-slider-overlay.range-slider-tripped::-webkit-slider-thumb {
+  border-color: var(--ds-background-danger-bold);
+}
+
+.range-slider-overlay:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.range-slider-overlay::-moz-range-track {
+  width: 100%;
+  height: 14px;
+  background: transparent;
+  border: none;
+}
+
+.range-slider-overlay::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: var(--ds-surface-raised);
+  border: 2.5px solid var(--ilock-brand-bold);
+  box-shadow: 0 0 0 2px var(--ds-surface), 0 1px 3px rgba(9, 30, 66, 0.28);
+  cursor: ew-resize;
+  box-sizing: border-box;
+}
+
+.range-slider-overlay.range-slider-tripped::-moz-range-thumb {
+  border-color: var(--ds-background-danger-bold);
+}
+
+.range-slider-overlay:focus-visible {
+  outline: 2px solid var(--ilock-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.simulator-headroom-strip {
+  border-top: 1px solid var(--ds-border);
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--ds-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.headroom-item-val {
+  color: var(--ds-text);
+  font-weight: 600;
+}
+
+.headroom-item-breach {
+  color: var(--ilock-text-danger);
+  font-weight: 600;
+}
+
+.sunken-cell-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: var(--ds-text-subtle);
+}
+
+.sunken-cell-val {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ds-text);
+}
+
+/* SOP Registry Key-Value & Revisions */
+.kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.kv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ds-border);
+  min-width: 0;
+}
+
+.kv-term {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ds-text-subtle);
+}
+
+.kv-detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+
+.revision-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.revision-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ─── Real Jira Issue Panel Surface (0px Global Project Header Bloat) ──────── */
+.jira-host-mock-frame {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 28px 24px;
+  background-color: var(--ds-bg, var(--ds-surface));
+  box-sizing: border-box;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+
+.jira-host-mock-breadcrumb {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ds-text-subtle);
+  width: 100%;
+  margin-bottom: 10px;
+  transition: max-width 280ms ease;
+}
+
+.jira-host-mock-column {
+  width: 100%;
+  transition: max-width 280ms ease;
+}
+
+.issue-panel-shell {
+  container-type: inline-size;
+  container-name: issuepanel;
+  width: 100%;
+  max-width: 920px;
+  margin: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.issue-panel-shell.issue-panel-modal-open {
+  min-height: 760px;
+}
+
+.issue-panel-shell-framed {
+  padding: 0;
+  max-width: 100%;
+}
+
+.issue-panel-framed {
+  display: grid;
+  grid-template-columns: 4px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.issue-panel-rail-svg {
+  display: block;
+  width: 4px;
+  height: 100%;
+}
+
+.issue-panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.issue-panel-title {
+  margin: 0;
+  font-size: 1.5625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ds-text);
+}
+
+.issue-panel-sunken-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.issue-panel-sunken-cell {
+  background-color: var(--ds-surface-sunken);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.issue-load-meter {
+  background-color: var(--ds-surface-sunken);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.issue-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.issue-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.issue-check-row svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.issue-panel-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border);
+}
+
+@container issuepanel (max-width: 520px) {
+  .issue-panel-sunken-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .issue-panel-actions-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .issue-panel-actions-bar .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Modals & Tamper-Evident PTW Certificate Drawer */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--ilock-backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  border: 1px solid var(--ilock-border-strong);
+  border-radius: 10px;
+  box-shadow: var(--ilock-overlay-shadow);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--ilock-backdrop);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 60;
+}
+
+.drawer-dialog {
+  width: 100%;
+  max-width: 580px;
+  height: 100vh;
+  overflow-y: auto;
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  border-inline-start: 1px solid var(--ilock-border-strong);
+  box-shadow: var(--ilock-overlay-shadow);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field-row-2col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.field-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ds-text);
+}
+
+.field-input {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ds-text);
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ilock-border-strong);
+  border-radius: 6px;
+}
+
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border);
+}
+
+.ptw-certificate-frame {
+  background-color: var(--ds-surface-sunken);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ptw-seal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.hash-copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hash-code {
+  display: block;
+  word-break: break-all;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  padding: 7px 10px;
+  background-color: var(--ds-surface);
+  color: var(--ds-text);
+  border-radius: 5px;
+}
+
+.headroom-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.headroom-table th,
+.headroom-table td {
+  text-align: start;
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.headroom-table th {
+  font-weight: 600;
+  color: var(--ds-text-subtle);
+}
+
+.state-container {
+  background-color: var(--ds-surface-raised);
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skeleton-line {
+  height: 15px;
+  border-radius: 4px;
+  background-color: var(--ds-surface-sunken);
+}
+
+.scada-footer {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  padding: 6px 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ds-text-subtle);
+}
+
+.scada-footer-inner {
+  width: 100%;
+  padding-top: 6px;
+  border-top: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Container Queries for Project Page & 390x844 Mobile 2x2 KPI Polish */
+@container cockpit (max-width: 1080px) {
+  .scada-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .telemetry-strip,
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 0;
+  }
+
+  .telemetry-cell:nth-child(1),
+  .telemetry-cell:nth-child(2) {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ds-border);
+  }
+
+  .telemetry-cell:nth-child(3) {
+    padding-inline-start: 0;
+  }
+
+  .telemetry-cell:nth-child(2),
+  .telemetry-cell:nth-child(4) {
+    border-right: none;
+    padding-inline-end: 0;
+  }
+}
+
+@container cockpit (max-width: 640px) {
+  .scada-topbar,
+  .command-bar {
+    padding: 8px 10px;
+  }
+
+  .scada-main-wrap,
+  .scada-footer {
+    padding-inline: 10px;
+  }
+
+  .scada-title {
+    font-size: 1.5rem;
+  }
+
+  .segmented-control {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .segmented-item {
+    justify-content: center;
+    padding: 4px 4px;
+    font-size: 0.75rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .segmented-item .segment-icon {
+    display: none;
+  }
+
+  .hero-cta-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .hero-cta-group .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* 2x2 Hairline-Divided KPI Bar on Mobile (< 640px) */
+  .telemetry-strip,
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px 10px;
+    gap: 8px 0;
+  }
+
+  .telemetry-cell {
+    padding-inline: 8px;
+  }
+
+  .telemetry-cell:nth-child(1),
+  .telemetry-cell:nth-child(3) {
+    padding-inline-start: 0;
+  }
+
+  .telemetry-cell:nth-child(2),
+  .telemetry-cell:nth-child(4) {
+    border-right: none;
+    padding-inline-end: 0;
+  }
+
+  .telemetry-value {
+    font-size: 0.9375rem;
+    white-space: normal;
+  }
+
+  .equipment-dock-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gantt-axis-header {
+    display: none;
+  }
+
+  .gantt-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .kv-grid,
+  .field-row-2col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queue-top-line {
+    flex-wrap: wrap;
+  }
+
+  .queue-top-line > .wo-actions {
+    flex-shrink: 1;
+  }
+
+  .queue-diagnostic-line {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 640px) {
+  .scada-shell {
+    gap: 6px;
+    padding-bottom: 14px;
+  }
+
+  .modal-dialog,
+  .drawer-dialog {
+    padding: 14px;
+  }
+}

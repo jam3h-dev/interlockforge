@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+static/control-room/node_modules/
+
+# Build, bundle & Forge CLI v16 local state
+dist/
+build/
+static/control-room/build/
+.forge/
+.forge
+
+# Test, proof & video artifact outputs
+artifacts/
+coverage/
+playwright-report/
+test-results/
+.vitest/
+
+# Local secrets, tokens & anti-slop cache
+.env
+.env.*
+.forge-local-tokens
+.impeccable/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log

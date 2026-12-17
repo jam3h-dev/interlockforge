@@ -1,0 +1,42 @@
+{
+  "name": "interlockforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic industrial LOTO, calibration & operating-bounds safety engine for Atlassian Forge",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build:ui": "pnpm --dir static/control-room run build",
+    "select:judge": "node scripts/select-manifest.mjs judge",
+    "select:marketplace": "node scripts/select-manifest.mjs marketplace",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "replay": "tsx scripts/replay-crisis.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p static/control-room/tsconfig.json",
+    "test": "vitest run",
+    "test:ui": "playwright test",
+    "test:e2e": "playwright test",
+    "record:videos": "node scripts/record-proof-videos.mjs",
+    "forge:bootstrap-live": "node scripts/forge-bootstrap-live.mjs",
+    "verify:gate": "node scripts/verify-stop-gate.mjs",
+    "verify:stop-gate": "node scripts/verify-stop-gate.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.12",
+    "@forge/teamwork-graph": "^5.4.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@forge/bridge": "7.5.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^22.20.8",
+    "fast-check": "^3.23.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7",
+    "yaml": "^2.9.1"
+  }
+}
